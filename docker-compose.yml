@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: floricultura_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flora_admin
+      POSTGRES_PASSWORD: flora_password_2026
+      POSTGRES_DB: floricultura_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - floricultura_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - floricultura_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flora_admin -d floricultura_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: floricultura_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_USER: flora_admin
+      DB_PASSWORD: flora_password_2026
+      DB_NAME: floricultura_db
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - floricultura_net
+
+  frontend:
+    build: ./frontend
+    container_name: floricultura_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - floricultura_net
+
+volumes:
+  floricultura_pgdata:
+
+networks:
+  floricultura_net:
+    driver: bridge

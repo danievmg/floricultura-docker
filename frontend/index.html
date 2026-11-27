@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FloraGestão — Catálogo & Estoque</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --primary: #065f46;
+      --primary-hover: #047857;
+      --primary-soft: #ecfdf5;
+      --accent: #e11d48;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --warning-bg: #fef3c7;
+      --warning-text: #92400e;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(6, 95, 70, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%);
+      color: #fff;
+      padding: 1.75rem 1.5rem 4.5rem;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.85rem; }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.875rem; color: #a7f3d0; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+    .dot.offline { background: #f87171; box-shadow: 0 0 8px #f87171; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: -2.8rem;
+      padding: 0 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--text-main); margin-top: 0.35rem; }
+    .kpi-value.highlight { color: var(--primary); }
+    .kpi-value.alert { color: var(--accent); }
+
+    main { padding: 2rem 1.5rem 4rem; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .filters { display: flex; gap: 0.75rem; flex-wrap: wrap; flex: 1; }
+
+    input[type="text"], select, input[type="number"], textarea {
+      padding: 0.65rem 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: var(--surface);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .search-input { min-width: 250px; flex: 1; max-width: 360px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.68rem 1.2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+    .card-banner {
+      height: 110px;
+      background: linear-gradient(120deg, #ecfdf5 0%, #d1fae5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem;
+    }
+
+    .cat-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      color: #fff;
+    }
+
+    .card-body { padding: 1.25rem; flex: 1; }
+    .card-title { font-size: 1.12rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .card-desc { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem; }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .price { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
+
+    .stock-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .stock-badge.low { background: var(--warning-bg); color: var(--warning-text); }
+
+    .card-actions {
+      background: #f9fafb;
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qty-controls { display: flex; align-items: center; gap: 0.4rem; }
+
+    .btn-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .btn-icon:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    .btn-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 0.3rem 0.5rem;
+      border-radius: 6px;
+    }
+    .btn-delete:hover { background: #fee2e2; color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      place-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 460px;
+      border-radius: var(--radius);
+      padding: 1.6rem;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+    .form-group { margin-bottom: 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem; }
+    .btn-ghost { background: #f3f4f6; color: var(--text-main); }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #111827;
+      color: #fff;
+      padding: 0.8rem 1.2rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-top">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>
+            <circle cx="12" cy="12" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>FloraGestão</h1>
+          <p>Catálogo Botânico & Controle de Estoque</p>
+        </div>
+      </div>
+      <div class="status-badge">
+        <span class="dot" id="apiDot"></span>
+        <span id="apiStatus">Conectando à API...</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="container kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Espécies & Arranjos</div>
+      <div class="kpi-value" id="kpiProdutos">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Unidades em Estoque</div>
+      <div class="kpi-value" id="kpiUnidades">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Valor Patrimonial</div>
+      <div class="kpi-value highlight" id="kpiValor">R$ 0,00</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Alerta Estoque Baixo (≤ 5)</div>
+      <div class="kpi-value alert" id="kpiBaixo">0</div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="filters">
+        <input type="text" id="filtroBusca" class="search-input" placeholder="Buscar flor, planta ou arranjo..." oninput="carregarProdutos()" />
+        <select id="filtroCategoria" onchange="carregarProdutos()">
+          <option value="">Todas as categorias</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="abrirModal()">+ Novo Produto</button>
+    </div>
+
+    <div class="product-grid" id="gridProdutos"></div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Cadastrar Item na Floricultura</h2>
+      <form onsubmit="salvarProduto(event)">
+        <div class="form-group">
+          <label>Nome da Flor ou Arranjo *</label>
+          <input type="text" id="nome" required placeholder="Ex: Buquê de Lírios Brancos" />
+        </div>
+        <div class="form-group">
+          <label>Categoria</label>
+          <select id="categoria_id"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Preço (R$) *</label>
+            <input type="number" id="preco" step="0.01" min="0" required placeholder="89.90" />
+          </div>
+          <div class="form-group">
+            <label>Estoque Inicial *</label>
+            <input type="number" id="estoque" min="0" required value="10" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Descrição / Cuidados</label>
+          <textarea id="descricao" rows="2" placeholder="Detalhes do arranjo ou iluminação ideal..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar no Banco</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = 'http://localhost:3001/api';
+
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function formatarMoeda(valor) {
+      return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    async function verificarSaude() {
+      try {
+        const res = await fetch(`${API}/health`);
+        if (!res.ok) throw new Error();
+        document.getElementById('apiDot').classList.remove('offline');
+        document.getElementById('apiStatus').textContent = 'API & PostgreSQL Online';
+      } catch {
+        document.getElementById('apiDot').classList.add('offline');
+        document.getElementById('apiStatus').textContent = 'API Desconectada';
+      }
+    }
+
+    async function carregarCategorias() {
+      const res = await fetch(`${API}/categorias`);
+      const categorias = await res.json();
+
+      const filtro = document.getElementById('filtroCategoria');
+      const selectModal = document.getElementById('categoria_id');
+
+      categorias.forEach(c => {
+        filtro.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+        selectModal.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+      });
+    }
+
+    async function carregarResumo() {
+      const res = await fetch(`${API}/resumo`);
+      const dados = await res.json();
+      document.getElementById('kpiProdutos').textContent = dados.total_produtos;
+      document.getElementById('kpiUnidades').textContent = dados.total_unidades;
+      document.getElementById('kpiValor').textContent = formatarMoeda(dados.valor_estoque);
+      document.getElementById('kpiBaixo').textContent = dados.estoque_baixo;
+    }
+
+    async function carregarProdutos() {
+      const busca = document.getElementById('filtroBusca').value;
+      const categoria_id = document.getElementById('filtroCategoria').value;
+
+      const params = new URLSearchParams();
+      if (busca) params.append('busca', busca);
+      if (categoria_id) params.append('categoria_id', categoria_id);
+
+      const res = await fetch(`${API}/produtos?${params.toString()}`);
+      const produtos = await res.json();
+      const grid = document.getElementById('gridProdutos');
+
+      if (produtos.length === 0) {
+        grid.innerHTML = `<div class="empty-state">Nenhuma flor ou arranjo encontrado para este filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = produtos.map(p => `
+        <article class="card">
+          <div>
+            <div class="card-banner">
+              <span class="cat-pill" style="background:${p.categoria_cor || '#059669'}">
+                ${p.categoria_nome || 'Geral'}
+              </span>
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="${p.categoria_cor || '#065f46'}" stroke-width="1.6">
+                <path d="M12 22v-9"/>
+                <path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6Z"/>
+                <path d="M12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6Z"/>
+                <path d="M12 9c-2-2.5-1-6 0-7 1 1 2 4.5 0 7Z"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${p.nome}</h3>
+              <p class="card-desc">${p.descricao || 'Sem descrição adicional.'}</p>
+              <div class="card-meta">
+                <span class="price">${formatarMoeda(p.preco)}</span>
+                <span class="stock-badge ${p.estoque <= 5 ? 'low' : ''}">
+                  ${p.estoque} un. em estoque
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <div class="qty-controls">
+              <button class="btn-icon" title="Dar baixa (-1)" onclick="alterarEstoque(${p.id}, -1)">−</button>
+              <button class="btn-icon" title="Repor (+1)" onclick="alterarEstoque(${p.id}, 1)">+</button>
+            </div>
+            <button class="btn-delete" onclick="excluirProduto(${p.id})">Excluir</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function salvarProduto(e) {
+      e.preventDefault();
+      const payload = {
+        nome: document.getElementById('nome').value,
+        categoria_id: document.getElementById('categoria_id').value,
+        preco: parseFloat(document.getElementById('preco').value),
+        estoque: parseInt(document.getElementById('estoque').value, 10),
+        descricao: document.getElementById('descricao').value
+      };
+
+      const res = await fetch(`${API}/produtos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        fecharModal();
+        e.target.reset();
+        mostrarToast('Produto cadastrado com sucesso!');
+        atualizarTudo();
+      } else {
+        mostrarToast('Erro ao cadastrar produto.');
+      }
+    }
+
+    async function alterarEstoque(id, delta) {
+      const res = await fetch(`${API}/produtos/${id}/estoque`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta })
+      });
+
+      if (res.ok) {
+        atualizarTudo();
+      } else {
+        const err = await res.json();
+        mostrarToast(err.erro || 'Não foi possível alterar o estoque.');
+      }
+    }
+
+    async function excluirProduto(id) {
+      const res = await fetch(`${API}/produtos/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        mostrarToast('Produto removido.');
+        atualizarTudo();
+      }
+    }
+
+    function abrirModal() { document.getElementById('modalBackdrop').classList.add('open'); }
+    function fecharModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+    function atualizarTudo() {
+      carregarResumo();
+      carregarProdutos();
+    }
+
+    (async function init() {
+      await verificarSaude();
+      await carregarCategorias();
+      await atualizarTudo();
+    })();
+  </script>
+</body>
+</html>
